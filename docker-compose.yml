@@ -1,0 +1,103 @@
+version: "3.9"
+
+services:
+
+  app:
+    build: ./app
+    container_name: app
+    restart: unless-stopped
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "8000"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 10
+    networks:
+      backend:
+        ipv4_address: 172.29.0.10
+
+  nginx1:
+    image: nginx:alpine
+    container_name: nginx1
+    restart: unless-stopped
+    volumes:
+      - ./nginx/nginx1.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+      nginx2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "80"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 10
+    ports: ["8081:80"]
+    networks:
+      frontend:
+        ipv4_address: 172.28.0.11
+      backend:
+        ipv4_address: 172.29.0.11
+
+  nginx2:
+    image: nginx:alpine
+    container_name: nginx2
+    restart: unless-stopped
+    volumes:
+      - ./nginx/nginx2.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+      nginx3:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "80"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 10
+    ports: ["8082:80"]
+    networks:
+      frontend:
+        ipv4_address: 172.28.0.12
+      backend:
+        ipv4_address: 172.29.0.12
+
+  nginx3:
+    image: nginx:alpine
+    container_name: nginx3
+    restart: unless-stopped
+    volumes:
+      - ./nginx/nginx3.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "80"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 10
+    ports: ["8083:80"]
+    networks:
+      frontend:
+        ipv4_address: 172.28.0.13
+      backend:
+        ipv4_address: 172.29.0.13
+
+networks:
+
+  frontend:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+  backend:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24
